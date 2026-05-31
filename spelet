@@ -1,0 +1,164 @@
+import turtle
+import random
+import math
+
+# ----------------------------
+# 1. CLASS SETUP
+# ----------------------------
+class Circle:
+    def __init__(self, r, x, y, visible):
+        self.r = r
+        self.x = x
+        self.y = y
+        self.visible = visible
+
+# Create the map ONCE.
+circles = [Circle(random.randint(10, 50), random.randint(-400, 400), random.randint(-400, 400), False) for _ in range(35)]
+
+
+# ----------------------------
+# 2. SCREEN SETUP 
+# ----------------------------
+screen = turtle.Screen()
+screen.title("Undvik cirklarna!")
+screen.bgcolor("green")
+screen.setup(width=600, height=600)
+screen.tracer(0)
+
+
+# ----------------------------
+# 3. PLAYER & DRAWER SETUP
+# ----------------------------
+player = turtle.Turtle()
+player.shape("square")
+player.color("blue")
+player.penup()
+player.goto(-250, -250) # Start at the bottom left
+
+# We use two different turtles so static text and circles don't interfere
+text_drawer = turtle.Turtle()
+text_drawer.hideturtle()
+text_drawer.penup()
+
+circle_drawer = turtle.Turtle()
+circle_drawer.hideturtle()
+circle_drawer.penup()
+
+game_state = "playing"
+STEP_SIZE = 15 # How many pixels the player moves per click
+
+
+# ----------------------------
+# 4. DRAWING FUNCTIONS (Lag Fix)
+# ----------------------------
+def draw_static_ui():
+    """Draws the UI elements that never move so they don't flicker."""
+    text_drawer.clear()
+    
+    # Draw Start and Finish labels
+    text_drawer.goto(-270, -240)
+    text_drawer.write("START", font=("Times New Roman", 14, "bold"))
+
+    text_drawer.goto(210, 250)
+    text_drawer.write("MÅL", font=("Times New Roman", 14, "bold"))
+    
+    screen.update()
+
+def draw_circles_and_messages():
+    #Draws game over states and revealed circles only when needed.
+    circle_drawer.clear()
+
+    # Display Win/Loss messages
+    if game_state == "game_over":
+        circle_drawer.goto(-220, 0)
+        circle_drawer.write("Hoppsan, du förlorade!\nTryck space för att köra igen :)", font=("Times New Roman", 16, "bold"))
+    elif game_state == "won":
+        circle_drawer.goto(-180, 0)
+        circle_drawer.write("Du vann!\nTryvk space för att köra igen :)", font=("Times New Roman", 16, "bold"))
+
+    # Draw only the revealed circles
+    for circle in circles:
+        if circle.visible:
+            circle_drawer.goto(circle.x, circle.y)
+            circle_drawer.fillcolor("white")
+            circle_drawer.begin_fill()
+            circle_drawer.circle(circle.r)
+            circle_drawer.end_fill()
+            
+    screen.update()
+
+
+# ----------------------------
+# 5. MOVEMENT & LOGIC
+# ----------------------------
+def check_game_rules():
+    global game_state
+    
+    x, y = player.xcor(), player.ycor()
+
+    # Check collision
+    for circle in circles:
+        distance = math.sqrt((circle.x - x)**2 + (circle.y - y + circle.r)**2)
+        if distance <= circle.r:
+            circle.visible = True  
+            game_state = "game_over"
+            draw_circles_and_messages()
+            return
+
+    # Check if the player reached the finish zone (top right)
+    if x > 200 and y > 200:
+        game_state = "won"
+        draw_circles_and_messages()
+
+def move_up():
+    if game_state == "playing":
+        player.setheading(90)
+        player.forward(STEP_SIZE)
+        check_game_rules()
+
+def move_down():
+    if game_state == "playing":
+        player.setheading(270)
+        player.forward(STEP_SIZE)
+        check_game_rules()
+
+def move_left():
+    if game_state == "playing":
+        player.setheading(180)
+        player.forward(STEP_SIZE)
+        check_game_rules()
+
+def move_right():
+    if game_state == "playing":
+        player.setheading(0)
+        player.forward(STEP_SIZE)
+        check_game_rules()
+
+
+def restart_game():
+    global game_state
+    if game_state != "playing":
+        player.goto(-250, -250)
+        for circle in circles:
+            circle.visible = False
+        game_state = "playing"
+        circle_drawer.clear()
+        screen.update()
+
+
+# ----------------------------
+# 6. KEYBOARD BINDINGS
+# ----------------------------
+screen.listen()
+screen.onkeypress(move_up, "Up")
+screen.onkeypress(move_down, "Down")
+screen.onkeypress(move_left, "Left")
+screen.onkeypress(move_right, "Right")
+screen.onkeypress(restart_game, "space") 
+
+
+# Initial Draw
+draw_static_ui()
+
+while True:
+    screen.update()
